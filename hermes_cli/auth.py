@@ -5879,7 +5879,13 @@ def resolve_api_key_provider_credentials(provider_id: str) -> Dict[str, Any]:
 
     env_url = ""
     if pconfig.base_url_env_var:
-        env_url = os.getenv(pconfig.base_url_env_var, "").strip()
+        # Prefer the profile .env value over the parent process environment.
+        # Long-lived CLI/TUI/gateway processes can carry stale BASE_URL values
+        # after the user edits ~/.hermes/.env; the profile file is the
+        # authoritative Hermes credential/config source.
+        from hermes_cli.config import get_env_value
+
+        env_url = (get_env_value(pconfig.base_url_env_var) or os.getenv(pconfig.base_url_env_var, "")).strip()
 
     if provider_id in {"kimi-coding", "kimi-coding-cn"}:
         base_url = _resolve_kimi_base_url(api_key, pconfig.inference_base_url, env_url)
